@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import clientPromise from "@/lib/mongodb";
 import {
   getGroupsCollection,
+  ensureGroupIndexes,
   GroupInput,
   isValidObjectId,
   slugify,
@@ -25,7 +26,15 @@ export async function GET(_req: NextRequest, context: RouteContext) {
       return NextResponse.json({ ok: false, error: "Group not found." }, { status: 404 });
     }
 
-    return NextResponse.json({ ok: true, group }, { status: 200 });
+    const client = await clientPromise;
+    const items = await client
+      .db("frames_store")
+      .collection("items")
+      .find({ groupId: group._id })
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    return NextResponse.json({ ok: true, group, items }, { status: 200 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to fetch group";
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
@@ -41,6 +50,7 @@ async function updateGroupHandler(req: NextRequest, context: RouteContext) {
 
     const body = (await req.json()) as GroupInput;
     const groups = await getGroupsCollection();
+    await ensureGroupIndexes(groups);
     const objectId = new ObjectId(id);
 
     const existing = await groups.findOne({ _id: objectId });
@@ -53,6 +63,7 @@ async function updateGroupHandler(req: NextRequest, context: RouteContext) {
       slug: string;
       image: string;
       description: string;
+      orientation: "vertical" | "horizontal";
       updatedAt: Date;
     }> = {
       updatedAt: new Date(),
@@ -102,6 +113,13 @@ async function updateGroupHandler(req: NextRequest, context: RouteContext) {
 
     if (body.description !== undefined) {
       updates.description = body.description.trim();
+    }
+
+    if (
+      body.orientation === "vertical" ||
+      body.orientation === "horizontal"
+    ) {
+      updates.orientation = body.orientation;
     }
 
     await groups.updateOne({ _id: objectId }, { $set: updates });

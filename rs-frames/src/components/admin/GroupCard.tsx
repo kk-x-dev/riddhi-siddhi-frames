@@ -1,16 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Trash2, ImageOff, Package } from "lucide-react";
+import { Pencil, Trash2, ImageOff, Package, Plus } from "lucide-react";
 import type { Group } from "@/types/group";
 
 interface GroupCardProps {
   group: Group;
+  onAddItem: (group: Group) => void;
   onEdit: (group: Group) => void;
   onDelete: (group: Group) => void;
 }
 
-export default function GroupCard({ group, onEdit, onDelete }: GroupCardProps) {
+export default function GroupCard({
+  group,
+  onAddItem,
+  onEdit,
+  onDelete,
+}: GroupCardProps) {
   const [imgError, setImgError] = useState(false);
 
   const formattedDate = group.updatedAt
@@ -76,6 +82,14 @@ export default function GroupCard({ group, onEdit, onDelete }: GroupCardProps) {
           )}
 
           <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => onAddItem(group)}
+              className="cursor-pointer col-span-2 inline-flex items-center justify-center gap-1.5 border border-accent bg-accent/10 py-2.5 px-3 text-xs font-medium text-foreground hover:bg-accent/20 transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Add Item</span>
+            </button>
             <button
               type="button"
               onClick={() => onEdit(group)}

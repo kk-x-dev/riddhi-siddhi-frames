@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGroupsCollection, GroupDocument, GroupInput, slugify } from "@/models/group";
+import {
+  ensureGroupIndexes,
+  getGroupsCollection,
+  GroupDocument,
+  GroupInput,
+  slugify,
+} from "@/models/group";
 
 export async function GET() {
   try {
@@ -42,6 +48,10 @@ export async function POST(req: NextRequest) {
     const rawName = (body.name ?? body.title ?? "").trim();
     const image = (body.image ?? "").trim();
     const description = (body.description ?? "").trim();
+    const orientation =
+      body.orientation === "horizontal" || body.orientation === "vertical"
+        ? body.orientation
+        : undefined;
 
     if (!rawName) {
       return NextResponse.json(
@@ -66,6 +76,7 @@ export async function POST(req: NextRequest) {
     }
 
     const groups = await getGroupsCollection();
+    await ensureGroupIndexes(groups);
     const existing = await groups.findOne({ slug });
     if (existing) {
       return NextResponse.json(
@@ -80,6 +91,7 @@ export async function POST(req: NextRequest) {
       slug,
       image,
       description,
+      ...(orientation ? { orientation } : {}),
       createdAt: now,
       updatedAt: now,
     };

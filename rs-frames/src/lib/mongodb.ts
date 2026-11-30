@@ -13,15 +13,10 @@ declare global {
 
 let clientPromise: Promise<MongoClient>;
 
-if (process.env.NODE_ENV === "development") {
-  if (!globalThis._mongoClientPromise) {
-    const client = new MongoClient(uri);
-    globalThis._mongoClientPromise = client.connect();
-  }
-  clientPromise = globalThis._mongoClientPromise;
-} else {
+if (!globalThis._mongoClientPromise) {
   const client = new MongoClient(uri);
-  clientPromise = client.connect();
+  globalThis._mongoClientPromise = client.connect();
 }
+clientPromise = globalThis._mongoClientPromise;
 
 export default clientPromise;

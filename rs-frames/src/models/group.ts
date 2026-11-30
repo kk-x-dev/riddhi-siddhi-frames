@@ -1,5 +1,6 @@
 import { Db, ObjectId } from "mongodb";
 import clientPromise from "@/lib/mongodb";
+import type { ImageOrientation } from "@/types/group";
 
 export interface GroupDocument {
   _id?: ObjectId;
@@ -7,6 +8,7 @@ export interface GroupDocument {
   slug: string;
   image: string;
   description: string;
+  orientation?: ImageOrientation;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -16,6 +18,7 @@ export interface GroupInput {
   title?: string;
   image?: string;
   description?: string;
+  orientation?: ImageOrientation;
 }
 
 export function slugify(text: string): string {
@@ -29,15 +32,16 @@ export function slugify(text: string): string {
 export async function getGroupsCollection() {
   const client = await clientPromise;
   const db: Db = client.db("frames_store");
-  const collection = db.collection<GroupDocument>("groups");
+  return db.collection<GroupDocument>("groups");
+}
 
-  // Ensure useful indexes exist (idempotent)
+export async function ensureGroupIndexes(
+  collection: Awaited<ReturnType<typeof getGroupsCollection>>
+) {
   await Promise.all([
     collection.createIndex({ slug: 1 }, { unique: true }),
     collection.createIndex({ createdAt: -1 }),
   ]);
-
-  return collection;
 }
 
 export function isValidObjectId(id: string): boolean {

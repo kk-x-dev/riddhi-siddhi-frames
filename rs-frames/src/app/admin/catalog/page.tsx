@@ -6,7 +6,9 @@ import { Search, X, Plus, FolderOpen, AlertCircle } from "lucide-react";
 import AdminHeader from "@/components/admin/AdminHeader";
 import GroupCard from "@/components/admin/GroupCard";
 import GroupFormModal from "@/components/admin/GroupFormModal";
+import ItemFormModal from "@/components/admin/ItemFormModal";
 import DeleteGroupModal from "@/components/admin/DeleteGroupModal";
+import { createItem } from "@/lib/api/items";
 import {
   fetchGroups,
   createGroup,
@@ -18,6 +20,7 @@ import type {
   Group,
   UpdateGroupPayload,
 } from "@/types/group";
+import type { CreateItemPayload } from "@/types/item";
 
 export default function AdminCatalogPage() {
   const [groups, setGroups] = useState<Group[]>([]);
@@ -30,6 +33,7 @@ export default function AdminCatalogPage() {
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [editingGroup, setEditingGroup] = useState<Group | null>(null);
   const [deletingGroup, setDeletingGroup] = useState<Group | null>(null);
+  const [addingItemGroup, setAddingItemGroup] = useState<Group | null>(null);
 
   const loadAllGroups = useCallback(async (showToastOnError = true) => {
     setLoading(true);
@@ -147,6 +151,26 @@ export default function AdminCatalogPage() {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Failed to delete group.";
+      toast.error(message, { id: toastId });
+      throw err;
+    }
+  }
+
+  async function handleCreateItem(payload: CreateItemPayload) {
+    const toastId = toast.loading("Adding item...");
+    try {
+      const created = await createItem(payload);
+      setGroups((prev) =>
+        prev.map((group) =>
+          group._id === payload.groupId
+            ? { ...group, itemCount: (group.itemCount ?? 0) + 1 }
+            : group
+        )
+      );
+      toast.success(`"${created.name}" added to the group.`, { id: toastId });
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to add item.";
       toast.error(message, { id: toastId });
       throw err;
     }
@@ -282,6 +306,7 @@ export default function AdminCatalogPage() {
               <GroupCard
                 key={group._id}
                 group={group}
+                onAddItem={setAddingItemGroup}
                 onEdit={openEditModal}
                 onDelete={(g) => setDeletingGroup(g)}
               />
@@ -303,6 +328,15 @@ export default function AdminCatalogPage() {
           onClose={() => setFormOpen(false)}
           onCreate={handleCreate}
           onUpdate={handleUpdate}
+        />
+      )}
+
+      {addingItemGroup && (
+        <ItemFormModal
+          key={addingItemGroup._id}
+          group={addingItemGroup}
+          onClose={() => setAddingItemGroup(null)}
+          onCreate={handleCreateItem}
         />
       )}
 
